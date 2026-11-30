@@ -57,7 +57,8 @@ const confirmEmail = async (token) => {
 
 const resendConfirmation = async (email) => {
   const user = await userData.findUserByEmail(email);
-  if (!user || user.isActive || !(user.authProviders || ['local']).includes('local')) {
+  const authProviders = user ? (user.authProviders || ['local']) : [];
+  if (!user || user.isActive || !authProviders.some((provider) => ['local', 'google'].includes(provider))) {
     return { message: 'Si existe una cuenta pendiente para ese correo, enviaremos un enlace.' };
   }
 
@@ -132,6 +133,33 @@ const loginWithGoogle = async (googleProfile) => {
   };
 };
 
+const registerWithGoogle = async (googleProfile) => {
+  if (!googleProfile || !googleProfile.sub || !googleProfile.email || googleProfile.email_verified !== true) {
+    throw new Error('Google no ha verificado la identidad y el correo de esta cuenta.');
+  }
+
+  const email = normalizeEmail(googleProfile.email);
+  const existingByGoogleId = await userData.findUserByGoogleId(googleProfile.sub);
+  const existingByEmail = await userData.findUserByEmail(email);
+  if (existingByGoogleId || existingByEmail) {
+    throw new Error('El correo electrónico ya está registrado.');
+  }
+
+  const newUser = await userData.addUser({
+    email,
+    googleId: googleProfile.sub,
+    authProviders: ['google'],
+    name: googleProfile.name || '',
+    isActive: true,
+    role: 'user'
+  });
+
+  return {
+    user: newUser,
+    token: createSessionToken(newUser._id, newUser.sessionVersion || 0)
+  };
+};
+
 const listUsers = async () => {
   const users = await userData.getUsers();
   return users.map(toPublicUser);
@@ -166,6 +194,7 @@ module.exports = {
   resendConfirmation,
   loginUser,
   loginWithGoogle,
+  registerWithGoogle,
   listUsers,
   getUserStatus,
   adminActionCheck,
