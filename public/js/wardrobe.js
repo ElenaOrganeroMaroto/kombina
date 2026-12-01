@@ -55,17 +55,20 @@ function renderWardrobe(itemsToRender = wardrobeItems) {
         card.setAttribute('data-category', item.category || '');
         card.setAttribute('data-id', item._id || item.id);
         
-        let visualContent = `<div class="outfit-preview-empty"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg></div>`;
-        
         if (item.image) {
-            visualContent = `
-                <div class="outfit-preview">
-                    <img src="${item.image}" style="width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; padding: 6px; box-sizing: border-box;">
-                </div>
-            `;
+            // La imagen se asigna como propiedad, no dentro de innerHTML, para que su
+            // valor no pueda inyectar HTML en la página (issue #26)
+            const preview = document.createElement('div');
+            preview.className = 'outfit-preview';
+            const imgEl = document.createElement('img');
+            imgEl.src = item.image;
+            imgEl.style.cssText = 'width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; padding: 6px; box-sizing: border-box;';
+            preview.appendChild(imgEl);
+            card.appendChild(preview);
+        } else {
+            card.innerHTML = `<div class="outfit-preview-empty"><svg width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg></div>`;
         }
 
-        card.innerHTML = visualContent;
         card.style.cssText += 'cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;';
         const img = card.querySelector('img');
         if (img) { img.draggable = false; img.style.pointerEvents = 'none'; }
@@ -174,7 +177,10 @@ function openItemDetail(id) {
     const deleteBtn = document.getElementById('deleteItemBtn');
 
     if (item.image) {
-        imgContainer.innerHTML = `<img src="${item.image}" style="max-width: 100%; max-height: 100%; object-fit: contain; mix-blend-mode: multiply;">`;
+        const imgEl = document.createElement('img');
+        imgEl.src = item.image;
+        imgEl.style.cssText = 'max-width: 100%; max-height: 100%; object-fit: contain; mix-blend-mode: multiply;';
+        imgContainer.replaceChildren(imgEl);
     } else {
         imgContainer.innerHTML = `<span style="font-size: 3rem;">🧥</span>`;
     }

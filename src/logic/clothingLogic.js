@@ -6,9 +6,28 @@ const getClothing = async (userId) => {
   return await clothingData.findByUser(userId);
 };
 
+// La imagen se pinta después en el HTML del armario, así que solo se aceptan
+// imágenes en base64 (lo que genera la subida) o URLs https sin caracteres que
+// puedan cerrar el atributo src.
+const DATA_IMAGE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
+
+const isValidImage = (image) => {
+  if (typeof image !== 'string') return false;
+  if (DATA_IMAGE.test(image)) return true;
+  if (/["'<>\s]/.test(image)) return false;
+  try {
+    return new URL(image).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 const addClothing = async ({ name, category, image, userId }) => {
   if (!name || !category || !image || !userId) {
     throw new AppError('Faltan datos obligatorios para la prenda', 400);
+  }
+  if (!isValidImage(image)) {
+    throw new AppError('La imagen de la prenda no es válida', 400);
   }
   return await clothingData.create({ name, category, image, userId });
 };
@@ -31,4 +50,4 @@ const removeClothing = async (id) => {
   return deleted;
 };
 
-module.exports = { getClothing, addClothing, updateClothing, removeClothing };
+module.exports = { getClothing, addClothing, updateClothing, removeClothing, isValidImage };
