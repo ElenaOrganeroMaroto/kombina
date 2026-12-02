@@ -101,3 +101,25 @@ test('una sesión de un usuario desactivado no da acceso', async () => {
   expect(res.status).toBe(401);
   expect(clothingLogic.getClothing).not.toHaveBeenCalled();
 });
+
+test('editar y borrar por :id pasan a la lógica el usuario de la sesión', async () => {
+  for (const fn of [clothingLogic.updateClothing, clothingLogic.removeClothing, outfitLogic.updateOutfit,
+    outfitLogic.removeOutfit, collectionLogic.renameCollection, collectionLogic.removeCollection]) {
+    fn.mockResolvedValue({});
+  }
+  const cookie = cookieDe(USUARIO);
+
+  await request(app).put('/api/clothing/123').set('Cookie', cookie).send({ name: 'Camisa', userId: 'otro-usuario' });
+  await request(app).delete('/api/clothing/123').set('Cookie', cookie);
+  await request(app).put('/api/outfits/123').set('Cookie', cookie).send({ name: 'Lunes' });
+  await request(app).delete('/api/outfits/123').set('Cookie', cookie);
+  await request(app).put('/api/collections/123').set('Cookie', cookie).send({ name: 'Verano' });
+  await request(app).delete('/api/collections/123').set('Cookie', cookie);
+
+  expect(clothingLogic.updateClothing).toHaveBeenCalledWith('123', 'usuario-de-la-sesion', expect.objectContaining({ name: 'Camisa' }));
+  expect(clothingLogic.removeClothing).toHaveBeenCalledWith('123', 'usuario-de-la-sesion');
+  expect(outfitLogic.updateOutfit).toHaveBeenCalledWith('123', 'usuario-de-la-sesion', { name: 'Lunes' });
+  expect(outfitLogic.removeOutfit).toHaveBeenCalledWith('123', 'usuario-de-la-sesion');
+  expect(collectionLogic.renameCollection).toHaveBeenCalledWith('123', 'usuario-de-la-sesion', 'Verano');
+  expect(collectionLogic.removeCollection).toHaveBeenCalledWith('123', 'usuario-de-la-sesion');
+});

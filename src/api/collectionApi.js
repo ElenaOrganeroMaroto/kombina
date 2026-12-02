@@ -30,7 +30,7 @@ router.post('/api/collections', verifyAuth, async (req, res) => {
 // Renombrar una colección
 router.put('/api/collections/:id', verifyAuth, async (req, res) => {
   try {
-    const updated = await collectionLogic.renameCollection(req.params.id, req.body.name);
+    const updated = await collectionLogic.renameCollection(req.params.id, sessionUserId(req), req.body.name);
     res.json(updated);
   } catch (error) {
     res.status(statusOf(error, 500)).json({ error: error.message });
@@ -40,7 +40,7 @@ router.put('/api/collections/:id', verifyAuth, async (req, res) => {
 // Eliminar una colección
 router.delete('/api/collections/:id', verifyAuth, async (req, res) => {
   try {
-    const deleted = await collectionLogic.removeCollection(req.params.id);
+    const deleted = await collectionLogic.removeCollection(req.params.id, sessionUserId(req));
     res.json({ message: 'Colección eliminada', deleted });
   } catch (error) {
     res.status(statusOf(error, 500)).json({ error: error.message });

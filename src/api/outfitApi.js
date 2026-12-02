@@ -30,7 +30,7 @@ router.post('/api/outfits', verifyAuth, async (req, res) => {
 // Actualizar un outfit (cambiar el nombre o moverlo de colección)
 router.put('/api/outfits/:id', verifyAuth, async (req, res) => {
   try {
-    const updated = await outfitLogic.updateOutfit(req.params.id, req.body);
+    const updated = await outfitLogic.updateOutfit(req.params.id, sessionUserId(req), req.body);
     res.json({ message: 'Outfit actualizado', outfit: updated });
   } catch (error) {
     res.status(statusOf(error, 500)).json({ error: error.message });
@@ -40,7 +40,7 @@ router.put('/api/outfits/:id', verifyAuth, async (req, res) => {
 // Eliminar un outfit (también se quita del calendario)
 router.delete('/api/outfits/:id', verifyAuth, async (req, res) => {
   try {
-    const deleted = await outfitLogic.removeOutfit(req.params.id);
+    const deleted = await outfitLogic.removeOutfit(req.params.id, sessionUserId(req));
     res.json({ message: 'Outfit eliminado', deleted });
   } catch (error) {
     res.status(statusOf(error, 500)).json({ error: error.message });

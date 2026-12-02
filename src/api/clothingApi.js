@@ -30,7 +30,7 @@ router.post('/api/clothing', verifyAuth, async (req, res) => {
 // Actualizar una prenda (nombre y/o categoría)
 router.put('/api/clothing/:id', verifyAuth, async (req, res) => {
   try {
-    const updated = await clothingLogic.updateClothing(req.params.id, req.body);
+    const updated = await clothingLogic.updateClothing(req.params.id, sessionUserId(req), req.body);
     res.json({ message: 'Prenda actualizada', item: updated });
   } catch (error) {
     res.status(statusOf(error, 500)).json({ error: error.message });
@@ -40,7 +40,7 @@ router.put('/api/clothing/:id', verifyAuth, async (req, res) => {
 // Eliminar una prenda
 router.delete('/api/clothing/:id', verifyAuth, async (req, res) => {
   try {
-    const deleted = await clothingLogic.removeClothing(req.params.id);
+    const deleted = await clothingLogic.removeClothing(req.params.id, sessionUserId(req));
     res.json({ message: 'Prenda eliminada con éxito', deleted });
   } catch (error) {
     res.status(statusOf(error, 500)).json({ error: error.message });
