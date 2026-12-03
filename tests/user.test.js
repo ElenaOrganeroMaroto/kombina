@@ -62,6 +62,33 @@ test('2. Intento de registro con correo duplicado (Caso de error)', async () => 
   ).rejects.toThrow('El correo electrónico ya está registrado.');
 });
 
+test('registro con Google crea una cuenta activa sin enviar confirmacion', async () => {
+  const result = await userLogic.registerWithGoogle({
+    sub: 'google-new-user',
+    email: 'google-new@uclm.es',
+    email_verified: true,
+    name: 'Usuario Google'
+  });
+
+  expect(result.user.email).toBe('google-new@uclm.es');
+  expect(result.user.isActive).toBe(true);
+  expect(result.user.authProviders).toContain('google');
+  expect(result.token).toEqual(expect.any(String));
+  expect(sendConfirmationEmail).not.toHaveBeenCalled();
+});
+
+test('registro con Google rechaza una cuenta ya registrada', async () => {
+  await userLogic.registerUser({ email: 'google-existing@uclm.es', password: '123' });
+
+  await expect(
+    userLogic.registerWithGoogle({
+      sub: 'google-existing-user',
+      email: 'google-existing@uclm.es',
+      email_verified: true
+    })
+  ).rejects.toThrow('El correo electrónico ya está registrado.');
+});
+
 test('3. Inicio de sesión con cuenta pendiente de confirmar (Caso de error)', async () => {
   await userLogic.registerUser({ email: 'test@uclm.es', password: '123', isActive: false });
   await expect(
@@ -264,6 +291,66 @@ test('un GET del enlace no consume el token; el POST confirma el correo y rediri
   await expect(userLogic.loginUser('http-confirm@uclm.es', '123')).resolves.toMatchObject({
     user: { isActive: true }
   });
+});
+
+test('el registro OAuth crea una cuenta activa e inicia sesion directamente', async () => {
+  googleOAuthService.verifyGoogleCode.mockResolvedValue({
+    sub: 'google-register-new',
+    email: 'google-register-new@uclm.es',
+    email_verified: true,
+    name: 'Nuevo Usuario'
+  });
+
+  const start = await request(app).get('/api/auth/google').query({ mode: 'register' });
+  const authorizationUrl = new URL(start.headers.location);
+  const state = authorizationUrl.searchParams.get('state');
+  const stateCookie = start.headers['set-cookie']
+    .find((cookie) => cookie.startsWith('kombina_oauth_state='))
+    .split(';')[0];
+
+  const callback = await request(app)
+    .get('/api/auth/google/callback')
+    .query({ code: 'register-code', state })
+    .set('Cookie', stateCookie);
+
+  expect(callback.status).toBe(303);
+  expect(callback.headers.location).toBe('/login.html?oauth=success');
+  const sessionCookie = callback.headers['set-cookie']
+    .find((cookie) => cookie.startsWith('kombina_session='))
+    .split(';')[0];
+  const user = await User.findOne({ email: 'google-register-new@uclm.es' });
+  expect(user.isActive).toBe(true);
+  expect(sendConfirmationEmail).not.toHaveBeenCalled();
+
+  const session = await request(app)
+    .get('/api/session')
+    .set('Cookie', sessionCookie);
+  expect(session.status).toBe(200);
+  expect(session.body.user.email).toBe('google-register-new@uclm.es');
+});
+
+test('el registro OAuth informa si el correo ya tiene una cuenta', async () => {
+  await userLogic.registerUser({ email: 'google-register-existing@uclm.es', password: '123' });
+  googleOAuthService.verifyGoogleCode.mockResolvedValue({
+    sub: 'google-register-existing',
+    email: 'google-register-existing@uclm.es',
+    email_verified: true
+  });
+
+  const start = await request(app).get('/api/auth/google').query({ mode: 'register' });
+  const authorizationUrl = new URL(start.headers.location);
+  const state = authorizationUrl.searchParams.get('state');
+  const stateCookie = start.headers['set-cookie']
+    .find((cookie) => cookie.startsWith('kombina_oauth_state='))
+    .split(';')[0];
+
+  const callback = await request(app)
+    .get('/api/auth/google/callback')
+    .query({ code: 'register-code', state })
+    .set('Cookie', stateCookie);
+
+  expect(callback.status).toBe(303);
+  expect(callback.headers.location).toBe('/register.html?oauth=exists');
 });
 
 test('el callback OAuth valida state y crea una sesión Google persistente', async () => {

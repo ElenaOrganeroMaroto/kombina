@@ -38,7 +38,7 @@ const accountLogic = require('../logic/accountLogic');
 const { statusOf } = require('../logic/errors');
 const activityLogMiddleware = require('../middleware/activityLogMiddleware');
 const { appendCookie, clearCookie, setSessionCookie, clearSessionCookie, readCookie } = require('../logic/sessionCookie');
-const { createOAuthState, verifyOAuthState } = require('../logic/oauthState');
+const { createOAuthState, verifyOAuthState, getOAuthMode } = require('../logic/oauthState');
 const { createGoogleAuthorizationUrl, verifyGoogleCode } = require('../services/googleOAuthService');
 const { normalizeAndValidateEmail } = require('../logic/emailLogic');
 
@@ -150,7 +150,8 @@ app.post('/api/login', async (req, res) => {
 
 app.get('/api/auth/google', (req, res) => {
   try {
-    const { state, cookieValue } = createOAuthState();
+    const mode = req.query.mode === 'register' ? 'register' : 'login';
+    const { state, cookieValue } = createOAuthState(mode);
     appendCookie(res, 'kombina_oauth_state', cookieValue, {
       maxAge: 600,
       path: '/api/auth/google/callback'
@@ -163,22 +164,38 @@ app.get('/api/auth/google', (req, res) => {
 
 app.get('/api/auth/google/callback', async (req, res) => {
   const stateCookie = readCookie(req, 'kombina_oauth_state');
+  const mode = getOAuthMode(stateCookie);
   clearCookie(res, 'kombina_oauth_state', '/api/auth/google/callback');
   if (!verifyOAuthState(stateCookie, req.query.state)) {
     req.activityFailure = true;
-    return res.redirect(303, '/login.html?oauth=invalid');
+    return res.redirect(303, mode === 'register' ? '/register.html?oauth=invalid' : '/login.html?oauth=invalid');
   }
 
   try {
     const googleProfile = await verifyGoogleCode(req.query.code);
+    if (mode === 'register') {
+      const result = await userLogic.registerWithGoogle(googleProfile);
+      req.activityActorId = result.user._id;
+      req.activityActorRole = result.user.role;
+      setSessionCookie(res, result.token);
+      return res.redirect(303, '/login.html?oauth=success');
+    }
+
     const result = await userLogic.loginWithGoogle(googleProfile);
     req.activityActorId = result.user._id;
     req.activityActorRole = result.user.role;
     setSessionCookie(res, result.token);
     res.redirect(303, '/login.html?oauth=success');
-  } catch {
+  } catch (error) {
     req.activityFailure = true;
-    res.redirect(303, '/login.html?oauth=failed');
+    if (mode === 'register') {
+      const result = error.message === 'El correo electrónico ya está registrado.'
+        ? 'exists'
+        : 'failed';
+      res.redirect(303, `/register.html?oauth=${result}`);
+    } else {
+      res.redirect(303, '/login.html?oauth=failed');
+    }
   }
 });
 

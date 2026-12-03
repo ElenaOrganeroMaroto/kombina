@@ -53,6 +53,10 @@ function loginWithGoogle() {
     window.location.href = '/api/auth/google';
 }
 
+function registerWithGoogle() {
+    window.location.href = '/api/auth/google?mode=register';
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     const params = new URLSearchParams(window.location.search);
     const message = document.getElementById('mensajeLogin');
@@ -80,6 +84,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (params.has('confirmed') || params.has('oauth')) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const message = document.getElementById('mensaje');
+    if (!message) return;
+
+    if (params.get('oauth') === 'exists') {
+        message.style.color = 'red';
+        message.innerText = 'El correo electrónico ya está registrado.';
+    } else if (params.get('oauth') === 'failed') {
+        message.style.color = 'red';
+        message.innerText = 'No se pudo completar el registro con Google.';
+    } else if (params.get('oauth') === 'invalid') {
+        message.style.color = 'red';
+        message.innerText = 'No se pudo validar el registro con Google. Inténtalo de nuevo.';
+    }
+
+    if (params.has('oauth')) {
         window.history.replaceState({}, document.title, window.location.pathname);
     }
 });
