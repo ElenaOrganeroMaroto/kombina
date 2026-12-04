@@ -15,7 +15,7 @@ const addOutfit = async ({ name, items, collectionId, userId }) => {
 };
 
 // Solo se pueden cambiar estos campos (así no se puede reasignar el outfit a otro usuario)
-const updateOutfit = async (id, body) => {
+const updateOutfit = async (id, userId, body) => {
   const updates = {};
   if (body.name !== undefined) updates.name = body.name;
   if (body.items !== undefined) updates.items = body.items;
@@ -24,13 +24,13 @@ const updateOutfit = async (id, body) => {
   if (Object.keys(updates).length === 0) {
     throw new AppError('No hay datos válidos para actualizar', 400);
   }
-  const updated = await outfitData.update(id, updates);
+  const updated = await outfitData.update(id, userId, updates);
   if (!updated) throw new AppError('Outfit no encontrado', 404);
   return updated;
 };
 
-const removeOutfit = async (id) => {
-  const deleted = await outfitData.remove(id);
+const removeOutfit = async (id, userId) => {
+  const deleted = await outfitData.remove(id, userId);
   if (!deleted) throw new AppError('Outfit no encontrado', 404);
 
   // Un outfit borrado desaparece también del calendario

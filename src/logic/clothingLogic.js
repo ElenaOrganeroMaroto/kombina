@@ -13,20 +13,20 @@ const addClothing = async ({ name, category, image, userId }) => {
   return await clothingData.create({ name, category, image, userId });
 };
 
-const updateClothing = async (id, { name, category }) => {
+const updateClothing = async (id, userId, { name, category }) => {
   const updates = {};
   if (typeof name === 'string' && name.trim()) updates.name = name.trim();
   if (typeof category === 'string' && category.trim()) updates.category = category.trim();
   if (Object.keys(updates).length === 0) {
     throw new AppError('No hay datos válidos para actualizar', 400);
   }
-  const updated = await clothingData.update(id, updates);
+  const updated = await clothingData.update(id, userId, updates);
   if (!updated) throw new AppError('Prenda no encontrada', 404);
   return updated;
 };
 
-const removeClothing = async (id) => {
-  const deleted = await clothingData.remove(id);
+const removeClothing = async (id, userId) => {
+  const deleted = await clothingData.remove(id, userId);
   if (!deleted) throw new AppError('Prenda no encontrada', 404);
   return deleted;
 };

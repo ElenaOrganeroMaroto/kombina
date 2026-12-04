@@ -11,15 +11,15 @@ const addCollection = async ({ name, userId }) => {
   return await collectionData.create({ userId, name, outfits: [] });
 };
 
-const renameCollection = async (id, name) => {
+const renameCollection = async (id, userId, name) => {
   if (!name) throw new AppError('Falta el nombre', 400);
-  const updated = await collectionData.update(id, { name });
+  const updated = await collectionData.update(id, userId, { name });
   if (!updated) throw new AppError('Colección no encontrada', 404);
   return updated;
 };
 
-const removeCollection = async (id) => {
-  const deleted = await collectionData.remove(id);
+const removeCollection = async (id, userId) => {
+  const deleted = await collectionData.remove(id, userId);
   if (!deleted) throw new AppError('Colección no encontrada', 404);
   return deleted;
 };
