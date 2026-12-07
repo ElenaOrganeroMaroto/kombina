@@ -58,18 +58,18 @@ app.post('/api/prueba/email', (req, res) => {
   }
 });
 
-// Perfil del usuario (nombre, usuario, bio, avatar)
-app.get('/api/profile', async (req, res) => {
+// Perfil del usuario (nombre, usuario, bio, avatar). Siempre el de la sesión, nunca el userId del navegador.
+app.get('/api/profile', verifyAuth, async (req, res) => {
   try {
-    res.json(await profileLogic.getProfile(req.query.userId));
+    res.json(await profileLogic.getProfile(String(req.user._id)));
   } catch (error) {
     res.status(statusOf(error, 500)).json({ error: error.message });
   }
 });
 
-app.put('/api/profile', async (req, res) => {
+app.put('/api/profile', verifyAuth, async (req, res) => {
   try {
-    res.json(await profileLogic.updateProfile(req.body.userId, req.body));
+    res.json(await profileLogic.updateProfile(String(req.user._id), req.body));
   } catch (error) {
     res.status(statusOf(error, 400)).json({ error: error.message });
   }

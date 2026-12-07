@@ -14,6 +14,7 @@ jest.mock('../src/logic/clothingLogic');
 jest.mock('../src/logic/outfitLogic');
 jest.mock('../src/logic/collectionLogic');
 jest.mock('../src/logic/calendarLogic');
+jest.mock('../src/logic/profileLogic');
 
 const app = require('../src/api/userApi');
 const userData = require('../src/data/userData');
@@ -21,6 +22,7 @@ const clothingLogic = require('../src/logic/clothingLogic');
 const outfitLogic = require('../src/logic/outfitLogic');
 const collectionLogic = require('../src/logic/collectionLogic');
 const calendarLogic = require('../src/logic/calendarLogic');
+const profileLogic = require('../src/logic/profileLogic');
 const { createSessionToken } = require('../src/logic/sessionToken');
 const { SESSION_COOKIE_NAME } = require('../src/logic/sessionCookie');
 
@@ -46,13 +48,15 @@ const RUTAS = [
   ['put', '/api/collections/123'],
   ['delete', '/api/collections/123'],
   ['get', '/api/calendar?userId=otro-usuario'],
-  ['put', '/api/calendar/2026-11-26']
+  ['put', '/api/calendar/2026-11-26'],
+  ['get', '/api/profile?userId=otro-usuario'],
+  ['put', '/api/profile']
 ];
 
 test.each(RUTAS)('sin sesión, %s %s responde 401 y no llega a la lógica', async (metodo, ruta) => {
   const res = await request(app)[metodo](ruta).send({ userId: 'otro-usuario' });
   expect(res.status).toBe(401);
-  for (const logica of [clothingLogic, outfitLogic, collectionLogic, calendarLogic]) {
+  for (const logica of [clothingLogic, outfitLogic, collectionLogic, calendarLogic, profileLogic]) {
     for (const fn of Object.values(logica)) expect(fn).not.toHaveBeenCalled();
   }
 });
@@ -122,4 +126,16 @@ test('editar y borrar por :id pasan a la lógica el usuario de la sesión', asyn
   expect(outfitLogic.removeOutfit).toHaveBeenCalledWith('123', 'usuario-de-la-sesion');
   expect(collectionLogic.renameCollection).toHaveBeenCalledWith('123', 'usuario-de-la-sesion', 'Verano');
   expect(collectionLogic.removeCollection).toHaveBeenCalledWith('123', 'usuario-de-la-sesion');
+});
+
+test('el perfil que se lee y se cambia es siempre el de la sesión', async () => {
+  profileLogic.getProfile.mockResolvedValue({});
+  profileLogic.updateProfile.mockResolvedValue({});
+  const cookie = cookieDe(USUARIO);
+
+  expect((await request(app).get('/api/profile?userId=otro-usuario').set('Cookie', cookie)).status).toBe(200);
+  expect((await request(app).put('/api/profile').set('Cookie', cookie).send({ userId: 'otro-usuario', bio: 'Hola' })).status).toBe(200);
+
+  expect(profileLogic.getProfile).toHaveBeenCalledWith('usuario-de-la-sesion');
+  expect(profileLogic.updateProfile).toHaveBeenCalledWith('usuario-de-la-sesion', expect.objectContaining({ bio: 'Hola' }));
 });
