@@ -2,10 +2,12 @@
 
 let savedOutfits = [];
 let savedCollections = [];
+let wardrobeIsEmpty = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     migrateSavedOutfits();
     await loadOutfitsFromServer();
+    await loadWardrobeForOutfit();
 
     const inSelectMode = isSelectMode();
     const onOutfitPage = !!document.getElementById('selectedOutfitItems');
@@ -63,6 +65,26 @@ async function loadOutfitsFromServer() {
     }
 }
 
+async function loadWardrobeForOutfit() {
+    if (!document.getElementById('selectedOutfitItems')) return;
+
+    const userId = localStorage.getItem('kombina_user_id');
+    if (!userId) {
+        wardrobeIsEmpty = true;
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/clothing?userId=${userId}`);
+        if (!response.ok) throw new Error('Error al cargar el armario');
+        const items = await response.json();
+        wardrobeIsEmpty = Array.isArray(items) && items.length === 0;
+    } catch (err) {
+        console.error('Error al comprobar las prendas del armario:', err);
+        wardrobeIsEmpty = null;
+    }
+}
+
 function isSelectMode() {
     if (window.__kombinaSelectMode === undefined) {
         window.__kombinaSelectMode = new URLSearchParams(window.location.search).get('mode') === 'select';
@@ -74,6 +96,10 @@ function isSelectMode() {
 }
 
 function goToWardrobeSelector() {
+    if (wardrobeIsEmpty === true) {
+        window.location.href = 'wardrobe.html';
+        return;
+    }
     window.location.href = 'wardrobe.html?mode=select';
 }
 
@@ -82,14 +108,40 @@ function injectSelectionFloatingButton() {
 
     const btn = document.createElement('button');
     btn.id = 'finishSelectionBtn';
+    btn.classList.add('selection-finish-btn');
     btn.innerHTML = '✓ Terminar selección';
+    btn.disabled = true;
+    btn.title = 'Selecciona al menos una prenda para continuar';
     btn.style.bottom = '90px';
-    
     btn.onclick = () => {
+        const selectedItems = JSON.parse(localStorage.getItem('kombina_temp_outfit')) || [];
+        if (selectedItems.length === 0) return;
+        window.location.href = 'create-outfit.html';
+    };
+
+    const backBtn = document.createElement('button');
+    backBtn.id = 'backFromSelectionBtn';
+    backBtn.type = 'button';
+    backBtn.textContent = '← Volver';
+    backBtn.onclick = () => {
         window.location.href = 'create-outfit.html';
     };
 
     document.body.appendChild(btn);
+    document.body.appendChild(backBtn);
+    updateSelectionActions();
+}
+
+function updateSelectionActions() {
+    const finishButton = document.getElementById('finishSelectionBtn');
+    if (!finishButton) return;
+
+    const selectedItems = JSON.parse(localStorage.getItem('kombina_temp_outfit')) || [];
+    finishButton.disabled = selectedItems.length === 0;
+    finishButton.setAttribute('aria-disabled', String(finishButton.disabled));
+    finishButton.title = finishButton.disabled
+        ? 'Selecciona al menos una prenda para continuar'
+        : 'Terminar selección';
 }
 
 function highlightSelectedCards() {
@@ -180,6 +232,7 @@ function toggleOutfitSelection(item) {
 
     localStorage.setItem('kombina_temp_outfit', JSON.stringify(tempOutfit));
     highlightSelectedCards();
+    updateSelectionActions();
 }
 
 function escapeOutfitText(str) {

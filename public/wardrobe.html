@@ -28,7 +28,7 @@
                     </svg>
                 </span>
                 <!-- Icono de añadir minimalista (SVG) -->
-                <span style="cursor: pointer; display: flex; align-items: center; color: #444;" onclick="openAddModal()" title="Añadir prenda">
+                <span id="addPrendaBtn" style="cursor: pointer; display: flex; align-items: center; color: #444; width: 34px; height: 34px; justify-content: center; border-radius: 50%;" onclick="openAddModal()" title="Añadir prenda" role="button" tabindex="0" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openAddModal(); }">
                     <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <line x1="12" y1="5" x2="12" y2="19"></line>
                         <line x1="5" y1="12" x2="19" y2="12"></line>
