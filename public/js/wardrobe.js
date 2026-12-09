@@ -39,11 +39,19 @@ function renderWardrobe(itemsToRender = wardrobeItems) {
     const grid = document.getElementById('wardrobeGrid');
     if (!grid) return;
 
+    const addButton = document.getElementById('addPrendaBtn');
+    if (addButton) {
+        addButton.classList.toggle('first-prenda-pulse', wardrobeItems.length === 0);
+    }
+
     grid.className = 'profile-grid';
     grid.innerHTML = '';
 
     if (itemsToRender.length === 0) {
-        grid.innerHTML = `<div class="grid-empty-message">No hay prendas en esta categoría</div>`;
+        const emptyMessage = wardrobeItems.length === 0
+            ? 'Añade tu primera prenda<br>Pulsa sobre el +'
+            : 'No hay prendas en esta categoría';
+        grid.innerHTML = `<div class="grid-empty-message">${emptyMessage}</div>`;
         return;
     }
 
